@@ -17,7 +17,8 @@ to a window the moment it shows.
   view id with a given text anywhere inside it
 - Rules persist and run even when no Flutter engine is alive
 - Stream every window that comes to the front, with its class name
-- Stream the text of chosen views (an address bar, a title) as it changes
+- Stream the text of chosen views (a title, a counter) as it changes
+- Stream the address any browser shows, without knowing its view ids
 - Device admin: activate, check, remove, a deactivation warning that turns
   Settings' one-tap Deactivate into a confirmation dialog, and a deactivation
   action that leaves and shields the screen the moment Deactivate is tapped,
@@ -90,16 +91,17 @@ them on the accessibility and device-admin screens:
     android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
     android:notificationTimeout="0"
-    android:packageNames="com.android.settings,com.android.chrome" />
+    android:packageNames="com.android.settings,com.example.app" />
 ```
 
 `packageNames` decides which packages the service hears from at all: a rule
-or a watch for a package missing from it never fires, silently. Keep the list
-to the packages you react to, which is what keeps the service fast, or omit
-the attribute to hear from every package. `notificationTimeout="0"` delivers
+or a text watch for a package missing from it never fires, silently. Browsers
+given to `setAddressWatches` are added while the app runs and need no entry.
+Keep the list to the packages you react to, which is what keeps the service
+fast, or omit the attribute to hear from every package. `notificationTimeout="0"` delivers
 each event at once instead of batching. `flagReportViewIds` is needed for
-view rules and text watches, `flagRetrieveInteractiveWindows` for view rules
-to see a screen under a dialog.
+view rules, text watches and reading addresses,
+`flagRetrieveInteractiveWindows` for view rules to see a screen under a dialog.
 
 ## Usage
 
@@ -133,9 +135,16 @@ await TamperGuard.setRules([
   ),
 ]);
 
-// Read Chrome's address bar as it changes.
+// Follow the address in any browser, whether or not its view ids are known.
+await TamperGuard.setAddressWatches({'com.android.chrome', 'org.mozilla.firefox'});
+TamperGuard.addressChanges.listen((change) {
+  if (change.text case final text?) debugPrint(text);
+  if (change.text == null && change.pageVisible) debugPrint('hidden page');
+});
+
+// Read one view as it changes.
 await TamperGuard.setTextWatches([
-  TextWatch(packageName: 'com.android.chrome', viewId: 'com.android.chrome:id/url_bar'),
+  TextWatch(packageName: 'com.example.app', viewId: 'com.example.app:id/title'),
 ]);
 TamperGuard.textChanges.listen((change) => debugPrint(change.text));
 
@@ -176,6 +185,26 @@ await TamperGuard.requestDeviceAdmin(explanation: 'Keeps My app installed.');
 
 Rules are checked in order and only the first match acts on an event; the
 service acts at most once every 250 ms.
+
+### How addresses are read
+
+- The address is the text shaped like one that is drawn outside the page and
+  outside any list. A view whose id mentions `url`, `address`, `omni` or
+  `location` wins over any other.
+- `text` is what the bar says. Browsers often leave out the scheme, some show
+  only the site's name, and some show the words searched for instead.
+- `text` is null with `pageVisible` true when a page is open and the browser
+  shows no address for it.
+- Nothing is sent while an address is being typed, while a dialog is open over
+  the page, or when the toolbar of a browser known to show its address has
+  scrolled away.
+- A new window is read at once and changes inside it at most every 200 ms; the
+  last change is always read.
+
+## Internals
+
+A walkthrough of the Kotlin, file by file, is in
+[docs/internals.md](docs/internals.md).
 
 ## Limits
 
