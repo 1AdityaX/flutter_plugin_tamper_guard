@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 - 2026-12-26
+
+- `setAddressWatches` and `addressChanges`: stream what any browser's address
+  bar says, found by the shape of the text instead of a view id, and tell when
+  a browser hides which page is open
+- Watched browsers are heard even when the service's `packageNames` does not
+  list them
+- Screens are read on a thread of their own, and changes inside a window at most
+  five times a second, so a scrolling page costs less and a slow browser never
+  holds up the app
+
 ## 0.3.0 - 2026-09-22
 
 - `setDeviceAdminDisableAction`: the service leaves and shields the screen the
