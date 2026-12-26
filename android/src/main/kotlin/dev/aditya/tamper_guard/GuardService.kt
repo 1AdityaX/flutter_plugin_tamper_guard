@@ -7,6 +7,7 @@ import android.content.Context
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
@@ -16,6 +17,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import io.flutter.plugin.common.EventChannel
 
 /**
  * Reacts to windows inside the service itself, with no trip through Dart, so
@@ -24,7 +26,15 @@ import android.view.accessibility.AccessibilityWindowInfo
 class GuardService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private val hideShield = Runnable { removeShield() }
+
+    // A browser that is busy or closing can take seconds to answer, so
+    // screens are read on a thread of their own. `lastText` is only used there.
+    private val readerThread = HandlerThread("tamper_guard.reader").apply { start() }
+    private val reader = Handler(readerThread.looper)
+    private val readScreen = Runnable { readScreen() }
     private val lastText = HashMap<Pair<String, String>, String>()
+    @Volatile private var readPending = false
+    @Volatile private var lastRead = 0L
     private var lastFired = 0L
     private var shield: View? = null
 
@@ -36,6 +46,7 @@ class GuardService : AccessibilityService() {
 
     override fun onDestroy() {
         removeShield()
+        readerThread.quitSafely()
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -60,11 +71,36 @@ class GuardService : AccessibilityService() {
             }
             if (rule != null) fire(rule, attempt = 0)
         }
-        watchText(packageName)
+        if (GuardStore.watches(this).any { it.packageName == packageName }) {
+            scheduleRead(atOnce = newWindow)
+        }
     }
 
     /** Forgets the last texts so the next event re-emits them. */
-    fun resetTexts() = lastText.clear()
+    fun resetTexts() {
+        reader.post { lastText.clear() }
+    }
+
+    // A page redraws many times a second while it scrolls, and each read asks
+    // the browser. The last change is always read, at most this much later.
+    private fun scheduleRead(atOnce: Boolean) {
+        if (readPending && !atOnce) return
+        reader.removeCallbacks(readScreen)
+        readPending = true
+        val next = if (atOnce) 0 else lastRead + READ_INTERVAL_MILLIS
+        reader.postAtTime(readScreen, next.coerceAtLeast(SystemClock.uptimeMillis()))
+    }
+
+    private fun readScreen() {
+        readPending = false
+        lastRead = SystemClock.uptimeMillis()
+        val root = rootInActiveWindow ?: return
+        val packageName = root.packageName?.toString()
+        if (packageName != null) {
+            readTexts(root, packageName)
+        }
+        root.release()
+    }
 
     /** Shields the screen and leaves it; also what the device admin's deactivation triggers. */
     fun act(action: GuardAction, shieldMillis: Long) {
@@ -203,29 +239,31 @@ class GuardService : AccessibilityService() {
         }
     }
 
-    private fun watchText(packageName: String) {
-        val watches = GuardStore.watches(this).filter { it.packageName == packageName }
-        if (watches.isEmpty()) return
-        val root = rootInActiveWindow ?: return
-        if (root.packageName?.toString() == packageName) {
-            for (watch in watches) {
-                val nodes = root.findAccessibilityNodeInfosByViewId(watch.viewId)
-                val text = nodes.firstOrNull()?.text?.toString()
-                nodes.forEach { it.release() }
-                if (text == null) continue
-                val key = packageName to watch.viewId
-                if (lastText[key] == text) continue
-                lastText[key] = text
-                Sinks.texts.emit(
-                    mapOf("packageName" to packageName, "viewId" to watch.viewId, "text" to text),
-                )
-            }
+    private fun readTexts(root: AccessibilityNodeInfo, packageName: String) {
+        for (watch in GuardStore.watches(this)) {
+            if (watch.packageName != packageName) continue
+            val nodes = root.findAccessibilityNodeInfosByViewId(watch.viewId)
+            val text = nodes.firstOrNull()?.text?.toString()
+            nodes.forEach { it.release() }
+            if (text == null) continue
+            val key = packageName to watch.viewId
+            if (lastText[key] == text) continue
+            lastText[key] = text
+            emit(
+                Sinks.texts,
+                mapOf("packageName" to packageName, "viewId" to watch.viewId, "text" to text),
+            )
         }
-        root.release()
+    }
+
+    // Flutter only takes events on the main thread.
+    private fun emit(sinks: Iterable<EventChannel.EventSink>, event: Map<String, Any?>) {
+        handler.post { sinks.emit(event) }
     }
 
     companion object {
         private const val THROTTLE_MILLIS = 250L
+        private const val READ_INTERVAL_MILLIS = 200L
         private const val RETRY_MILLIS = 150L
         private const val RETRIES = 4
         private const val MAX_NODES = 600

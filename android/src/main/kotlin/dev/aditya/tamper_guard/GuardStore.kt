@@ -24,6 +24,8 @@ internal object GuardStore {
         GuardRule.fromJson(it)
     }.also { rules = it }
 
+    // The service reads these on its own thread while Dart replaces them.
+    @Synchronized
     fun watches(context: Context): List<TextWatch> = watches ?: load(context, WATCHES) {
         TextWatch.fromJson(it)
     }.also { watches = it }
@@ -33,6 +35,7 @@ internal object GuardStore {
         prefs(context).edit().putString(RULES, JSONArray(value.map { it.toJson() }).toString()).apply()
     }
 
+    @Synchronized
     fun saveWatches(context: Context, value: List<TextWatch>) {
         watches = value
         prefs(context).edit().putString(WATCHES, JSONArray(value.map { it.toJson() }).toString()).apply()
