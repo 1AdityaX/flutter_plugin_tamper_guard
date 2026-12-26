@@ -3,7 +3,9 @@ package dev.aditya.tamper_guard
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.annotation.SuppressLint
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
@@ -11,6 +13,7 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.util.Xml
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -18,6 +21,7 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import io.flutter.plugin.common.EventChannel
+import org.xmlpull.v1.XmlPullParser
 
 /**
  * Reacts to windows inside the service itself, with no trip through Dart, so
@@ -28,11 +32,12 @@ class GuardService : AccessibilityService() {
     private val hideShield = Runnable { removeShield() }
 
     // A browser that is busy or closing can take seconds to answer, so
-    // screens are read on a thread of their own. `lastText` is only used there.
+    // screens are read on a thread of their own. The maps are only used there.
     private val readerThread = HandlerThread("tamper_guard.reader").apply { start() }
     private val reader = Handler(readerThread.looper)
     private val readScreen = Runnable { readScreen() }
     private val lastText = HashMap<Pair<String, String>, String>()
+    private val addressReaders = HashMap<String, AddressReader>()
     @Volatile private var readPending = false
     @Volatile private var lastRead = 0L
     private var lastFired = 0L
@@ -42,6 +47,7 @@ class GuardService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         Log.i(TAG, "service connected")
+        watchBrowsers()
     }
 
     override fun onDestroy() {
@@ -71,7 +77,9 @@ class GuardService : AccessibilityService() {
             }
             if (rule != null) fire(rule, attempt = 0)
         }
-        if (GuardStore.watches(this).any { it.packageName == packageName }) {
+        if (packageName in GuardStore.browsers(this) ||
+            GuardStore.watches(this).any { it.packageName == packageName }
+        ) {
             scheduleRead(atOnce = newWindow)
         }
     }
@@ -79,6 +87,39 @@ class GuardService : AccessibilityService() {
     /** Forgets the last texts so the next event re-emits them. */
     fun resetTexts() {
         reader.post { lastText.clear() }
+    }
+
+    /**
+     * Hears from the watched browsers as well as the packages the app
+     * declares, and reads whichever is open now.
+     */
+    fun watchBrowsers() {
+        reader.post { addressReaders.values.forEach { it.repeat() } }
+        val declared = declaredPackages
+        val info = serviceInfo
+        // A service that declares no packages hears from all of them already.
+        if (declared != null && info != null) {
+            info.packageNames = (declared + GuardStore.browsers(this)).toTypedArray()
+            serviceInfo = info
+        }
+        scheduleRead(atOnce = true)
+    }
+
+    // `serviceInfo` may return the packages set above, so the declared ones
+    // are read from the app's own XML.
+    private val declaredPackages: Set<String>? by lazy {
+        val service = packageManager.getServiceInfo(
+            ComponentName(this, GuardService::class.java),
+            PackageManager.GET_META_DATA,
+        )
+        service.loadXmlMetaData(packageManager, SERVICE_META_DATA)?.use { parser ->
+            while (parser.next() != XmlPullParser.START_TAG) Unit
+            val attributes =
+                resources.obtainAttributes(Xml.asAttributeSet(parser), intArrayOf(android.R.attr.packageNames))
+            val packages = attributes.getString(0)
+            attributes.recycle()
+            packages?.split(',')?.map { it.trim() }?.toSet()
+        }
     }
 
     // A page redraws many times a second while it scrolls, and each read asks
@@ -98,8 +139,26 @@ class GuardService : AccessibilityService() {
         val packageName = root.packageName?.toString()
         if (packageName != null) {
             readTexts(root, packageName)
+            if (packageName in GuardStore.browsers(this)) readAddress(root, packageName)
         }
         root.release()
+    }
+
+    private fun readAddress(root: AccessibilityNodeInfo, packageName: String) {
+        val addressReader = addressReaders.getOrPut(packageName) {
+            AddressReader(found = GuardStore.showsAddress(this, packageName))
+        }
+        val hadFound = addressReader.found
+        val page = addressReader.readChange(root) ?: return
+        if (addressReader.found && !hadFound) GuardStore.saveShowsAddress(this, packageName)
+        emit(
+            Sinks.addresses,
+            mapOf(
+                "packageName" to packageName,
+                "text" to page.text,
+                "pageVisible" to page.pageVisible,
+            ),
+        )
     }
 
     /** Shields the screen and leaves it; also what the device admin's deactivation triggers. */

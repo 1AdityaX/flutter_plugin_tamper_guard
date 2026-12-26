@@ -7,6 +7,7 @@ import java.util.concurrent.CopyOnWriteArraySet
 internal object Sinks {
     val windows = CopyOnWriteArraySet<EventChannel.EventSink>()
     val texts = CopyOnWriteArraySet<EventChannel.EventSink>()
+    val addresses = CopyOnWriteArraySet<EventChannel.EventSink>()
 }
 
 internal fun Iterable<EventChannel.EventSink>.emit(value: Map<String, Any?>) {

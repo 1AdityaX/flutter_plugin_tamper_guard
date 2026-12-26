@@ -27,9 +27,11 @@ class TamperGuardPlugin :
     private lateinit var methods: MethodChannel
     private lateinit var windows: EventChannel
     private lateinit var texts: EventChannel
+    private lateinit var addresses: EventChannel
     private lateinit var enabled: EventChannel
     private val windowSinks = SinkHandler(Sinks.windows)
     private val textSinks = SinkHandler(Sinks.texts)
+    private val addressSinks = SinkHandler(Sinks.addresses)
     private lateinit var enabledHandler: EnabledHandler
     private val handler = Handler(Looper.getMainLooper())
     private var activity: ActivityPluginBinding? = null
@@ -48,6 +50,8 @@ class TamperGuardPlugin :
         windows.setStreamHandler(windowSinks)
         texts = EventChannel(binding.binaryMessenger, "tamper_guard/texts")
         texts.setStreamHandler(textSinks)
+        addresses = EventChannel(binding.binaryMessenger, "tamper_guard/addresses")
+        addresses.setStreamHandler(addressSinks)
         enabledHandler = EnabledHandler(context)
         enabled = EventChannel(binding.binaryMessenger, "tamper_guard/enabled")
         enabled.setStreamHandler(enabledHandler)
@@ -59,9 +63,11 @@ class TamperGuardPlugin :
         methods.setMethodCallHandler(null)
         windows.setStreamHandler(null)
         texts.setStreamHandler(null)
+        addresses.setStreamHandler(null)
         enabled.setStreamHandler(null)
         windowSinks.onCancel(null)
         textSinks.onCancel(null)
+        addressSinks.onCancel(null)
         enabledHandler.onCancel(null)
         settleAdmin()
     }
@@ -85,6 +91,12 @@ class TamperGuardPlugin :
                 val watches = (call.arguments as List<*>).map { TextWatch.fromMap(it as Map<*, *>) }
                 GuardStore.saveWatches(context, watches)
                 GuardService.instance?.resetTexts()
+                result.success(null)
+            }
+            "setAddressWatches" -> {
+                val browsers = (call.arguments as List<*>).map { it as String }.toSet()
+                GuardStore.saveBrowsers(context, browsers)
+                GuardService.instance?.watchBrowsers()
                 result.success(null)
             }
             "performGlobalAction" -> {
