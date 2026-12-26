@@ -11,6 +11,7 @@ class TamperGuard {
   static const MethodChannel _methods = MethodChannel('tamper_guard');
   static const EventChannel _windows = EventChannel('tamper_guard/windows');
   static const EventChannel _texts = EventChannel('tamper_guard/texts');
+  static const EventChannel _addresses = EventChannel('tamper_guard/addresses');
   static const EventChannel _enabled = EventChannel('tamper_guard/enabled');
 
   /// Whether the user has switched the service on in Accessibility settings.
@@ -35,6 +36,12 @@ class TamperGuard {
         for (final watch in watches) watch.toMap(),
       ]);
 
+  /// Replaces the browsers whose address feeds [addressChanges]. The service
+  /// hears from them even when its configuration does not name them, and
+  /// keeps the list across restarts.
+  static Future<void> setAddressWatches(Set<String> packages) =>
+      _methods.invokeMethod<void>('setAddressWatches', [...packages]);
+
   /// Every window that comes to the front in a package the service is
   /// configured for.
   static Stream<WindowChange> get windowChanges => _windows
@@ -45,6 +52,13 @@ class TamperGuard {
   static Stream<TextChange> get textChanges => _texts
       .receiveBroadcastStream()
       .map((event) => TextChange.fromMap(event as Map<Object?, Object?>));
+
+  /// What each watched browser shows, one event per change. The address is
+  /// found by its shape, outside the page and outside any list, so no view id
+  /// is needed. Nothing is sent while an address is being typed.
+  static Stream<AddressChange> get addressChanges => _addresses
+      .receiveBroadcastStream()
+      .map((event) => AddressChange.fromMap(event as Map<Object?, Object?>));
 
   /// Presses Back or Home. False when the service is off or [action] is
   /// [GuardAction.none].

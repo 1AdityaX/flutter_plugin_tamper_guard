@@ -101,3 +101,29 @@ class TextChange {
   final String viewId;
   final String text;
 }
+
+/// What a watched browser shows now.
+class AddressChange {
+  const AddressChange({
+    required this.packageName,
+    required this.text,
+    required this.pageVisible,
+  });
+
+  factory AddressChange.fromMap(Map<Object?, Object?> map) => AddressChange(
+        packageName: map['packageName'] as String,
+        text: map['text'] as String?,
+        pageVisible: map['pageVisible'] as bool,
+      );
+
+  final String packageName;
+
+  /// What the address bar says: the address as the browser writes it, which
+  /// may leave out the scheme, the path or the end of a long one, or the
+  /// words searched for. Null when there is nothing to read.
+  final String? text;
+
+  /// Whether a web page is open. With a null [text], the browser hides which
+  /// one.
+  final bool pageVisible;
+}

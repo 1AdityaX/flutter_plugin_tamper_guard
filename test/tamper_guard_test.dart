@@ -79,6 +79,43 @@ void main() {
     expect(calls.last.arguments, 'back');
   });
 
+  test('address watches send the packages', () async {
+    await TamperGuard.setAddressWatches({'com.android.chrome'});
+
+    expect(calls.single.method, 'setAddressWatches');
+    expect(calls.single.arguments, ['com.android.chrome']);
+  });
+
+  test('address changes decode with and without text', () async {
+    const addresses = EventChannel('tamper_guard/addresses');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+      addresses,
+      MockStreamHandler.inline(
+        onListen: (_, sink) {
+          sink.success({
+            'packageName': 'com.android.chrome',
+            'text': 'example.com',
+            'pageVisible': true,
+          });
+          sink.success({
+            'packageName': 'com.example.browser',
+            'text': null,
+            'pageVisible': true,
+          });
+          sink.endOfStream();
+        },
+      ),
+    );
+
+    final changes = await TamperGuard.addressChanges.take(2).toList();
+
+    expect(changes.first.text, 'example.com');
+    expect(changes.last.packageName, 'com.example.browser');
+    expect(changes.last.text, isNull);
+    expect(changes.last.pageVisible, isTrue);
+  });
+
   test('device admin calls carry the explanation, warning and action',
       () async {
     reply = true;
