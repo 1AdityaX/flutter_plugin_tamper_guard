@@ -289,7 +289,7 @@ class GuardService : AccessibilityService() {
 }
 
 // Nodes and windows are pooled before API 33.
-private fun AccessibilityNodeInfo.release() {
+internal fun AccessibilityNodeInfo.release() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) @Suppress("DEPRECATION") recycle()
 }
 
