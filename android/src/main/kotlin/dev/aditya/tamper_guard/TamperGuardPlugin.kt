@@ -28,10 +28,12 @@ class TamperGuardPlugin :
     private lateinit var windows: EventChannel
     private lateinit var texts: EventChannel
     private lateinit var addresses: EventChannel
+    private lateinit var actions: EventChannel
     private lateinit var enabled: EventChannel
     private val windowSinks = SinkHandler(Sinks.windows)
     private val textSinks = SinkHandler(Sinks.texts)
     private val addressSinks = SinkHandler(Sinks.addresses)
+    private val actionSinks = SinkHandler(Sinks.actions)
     private lateinit var enabledHandler: EnabledHandler
     private val handler = Handler(Looper.getMainLooper())
     private var activity: ActivityPluginBinding? = null
@@ -52,6 +54,8 @@ class TamperGuardPlugin :
         texts.setStreamHandler(textSinks)
         addresses = EventChannel(binding.binaryMessenger, "tamper_guard/addresses")
         addresses.setStreamHandler(addressSinks)
+        actions = EventChannel(binding.binaryMessenger, "tamper_guard/actions")
+        actions.setStreamHandler(actionSinks)
         enabledHandler = EnabledHandler(context)
         enabled = EventChannel(binding.binaryMessenger, "tamper_guard/enabled")
         enabled.setStreamHandler(enabledHandler)
@@ -64,10 +68,12 @@ class TamperGuardPlugin :
         windows.setStreamHandler(null)
         texts.setStreamHandler(null)
         addresses.setStreamHandler(null)
+        actions.setStreamHandler(null)
         enabled.setStreamHandler(null)
         windowSinks.onCancel(null)
         textSinks.onCancel(null)
         addressSinks.onCancel(null)
+        actionSinks.onCancel(null)
         enabledHandler.onCancel(null)
         settleAdmin()
     }

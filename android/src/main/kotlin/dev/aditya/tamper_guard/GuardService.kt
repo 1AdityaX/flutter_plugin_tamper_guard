@@ -171,6 +171,7 @@ class GuardService : AccessibilityService() {
             GuardAction.HOME -> performGlobalAction(GLOBAL_ACTION_HOME)
             GuardAction.NONE -> {}
         }
+        Sinks.actions.emit(mapOf("action" to action.name.lowercase()))
     }
 
     private fun fire(rule: GuardRule, attempt: Int) {

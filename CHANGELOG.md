@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 - 2026-12-30
+
+- `guardActions`: tells the app each time the service closes a window, so it can
+  say why
+
 ## 0.4.0 - 2026-12-26
 
 - `setAddressWatches` and `addressChanges`: stream what any browser's address

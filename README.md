@@ -28,7 +28,7 @@ to a window the moment it shows.
 
 ```yaml
 dependencies:
-  tamper_guard: ^0.4.0
+  tamper_guard: ^0.5.0
 ```
 
 | Android | iOS | macOS | Web | Linux | Windows |
@@ -150,6 +150,11 @@ TamperGuard.textChanges.listen((change) => debugPrint(change.text));
 
 // Every window that comes to the front, with its activity class.
 TamperGuard.windowChanges.listen((window) => debugPrint(window.className));
+
+// Know when the service has closed a window, to say why. Some system screens
+// stop other apps from drawing over them, so an overlay may have to wait until
+// they are gone.
+TamperGuard.guardActions.listen((action) => debugPrint(action.name));
 
 // Device admin that cannot be deactivated while the service is on: the tap
 // on Deactivate asks this app first, the service goes Home and shields the

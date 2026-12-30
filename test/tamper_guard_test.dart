@@ -169,6 +169,17 @@ void main() {
       ),
     );
 
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+      const EventChannel('tamper_guard/actions'),
+      MockStreamHandler.inline(
+        onListen: (_, sink) {
+          sink.success({'action': 'home'});
+          sink.endOfStream();
+        },
+      ),
+    );
+
     final window = await TamperGuard.windowChanges.first;
     final text = await TamperGuard.textChanges.first;
 
@@ -176,5 +187,6 @@ void main() {
     expect(window.className, 'com.android.settings.DeviceAdminAdd');
     expect(text.viewId, 'com.android.chrome:id/url_bar');
     expect(text.text, 'example.com');
+    expect(await TamperGuard.guardActions.first, GuardAction.home);
   });
 }

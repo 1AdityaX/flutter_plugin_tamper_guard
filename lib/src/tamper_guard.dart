@@ -12,6 +12,7 @@ class TamperGuard {
   static const EventChannel _windows = EventChannel('tamper_guard/windows');
   static const EventChannel _texts = EventChannel('tamper_guard/texts');
   static const EventChannel _addresses = EventChannel('tamper_guard/addresses');
+  static const EventChannel _actions = EventChannel('tamper_guard/actions');
   static const EventChannel _enabled = EventChannel('tamper_guard/enabled');
 
   /// Whether the user has switched the service on in Accessibility settings.
@@ -59,6 +60,12 @@ class TamperGuard {
   static Stream<AddressChange> get addressChanges => _addresses
       .receiveBroadcastStream()
       .map((event) => AddressChange.fromMap(event as Map<Object?, Object?>));
+
+  /// What the service did each time a rule, or a tap on Deactivate for this
+  /// app's admin, made it act; one event per window it closes.
+  static Stream<GuardAction> get guardActions =>
+      _actions.receiveBroadcastStream().map((event) => GuardAction.values
+          .byName((event as Map<Object?, Object?>)['action'] as String));
 
   /// Presses Back or Home. False when the service is off or [action] is
   /// [GuardAction.none].

@@ -8,6 +8,7 @@ internal object Sinks {
     val windows = CopyOnWriteArraySet<EventChannel.EventSink>()
     val texts = CopyOnWriteArraySet<EventChannel.EventSink>()
     val addresses = CopyOnWriteArraySet<EventChannel.EventSink>()
+    val actions = CopyOnWriteArraySet<EventChannel.EventSink>()
 }
 
 internal fun Iterable<EventChannel.EventSink>.emit(value: Map<String, Any?>) {
