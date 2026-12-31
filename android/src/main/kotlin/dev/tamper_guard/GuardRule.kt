@@ -1,4 +1,4 @@
-package dev.aditya.tamper_guard
+package dev.tamper_guard
 
 import org.json.JSONArray
 import org.json.JSONObject

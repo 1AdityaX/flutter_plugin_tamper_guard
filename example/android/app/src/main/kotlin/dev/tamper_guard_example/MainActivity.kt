@@ -1,4 +1,4 @@
-package dev.aditya.tamper_guard_example
+package dev.tamper_guard_example
 
 import io.flutter.embedding.android.FlutterActivity
 

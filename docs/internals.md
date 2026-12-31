@@ -1,6 +1,6 @@
 # Internals
 
-A walkthrough of the Kotlin under `android/src/main/kotlin/dev/aditya/tamper_guard/`,
+A walkthrough of the Kotlin under `android/src/main/kotlin/dev/tamper_guard/`,
 for anyone who wants to change it. It assumes you can read the README and
 know what an accessibility service and a device admin are.
 

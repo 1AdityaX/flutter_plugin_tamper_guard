@@ -28,7 +28,7 @@ to a window the moment it shows.
 
 ```yaml
 dependencies:
-  tamper_guard: ^0.5.0
+  tamper_guard: ^0.6.0
 ```
 
 | Android | iOS | macOS | Web | Linux | Windows |
@@ -41,7 +41,7 @@ In `android/app/src/main/AndroidManifest.xml`, inside `<application>`:
 
 ```xml
 <service
-    android:name="dev.aditya.tamper_guard.GuardService"
+    android:name="dev.tamper_guard.GuardService"
     android:exported="false"
     android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
     <intent-filter>
@@ -53,7 +53,7 @@ In `android/app/src/main/AndroidManifest.xml`, inside `<application>`:
 </service>
 
 <receiver
-    android:name="dev.aditya.tamper_guard.AdminReceiver"
+    android:name="dev.tamper_guard.AdminReceiver"
     android:exported="true"
     android:label="@string/device_admin_label"
     android:description="@string/device_admin_description"

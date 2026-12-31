@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 - 2026-12-31
+
+- **Breaking:** the Android classes moved from `dev.aditya.tamper_guard` to
+  `dev.tamper_guard`. Update the service and receiver names in your manifest.
+  Users have to switch the accessibility service and device admin on again
+
 ## 0.5.0 - 2026-12-30
 
 - `guardActions`: tells the app each time the service closes a window, so it can

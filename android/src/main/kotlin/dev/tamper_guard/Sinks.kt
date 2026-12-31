@@ -1,4 +1,4 @@
-package dev.aditya.tamper_guard
+package dev.tamper_guard
 
 import io.flutter.plugin.common.EventChannel
 import java.util.concurrent.CopyOnWriteArraySet

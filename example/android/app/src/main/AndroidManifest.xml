@@ -26,7 +26,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name="dev.aditya.tamper_guard.GuardService"
+            android:name="dev.tamper_guard.GuardService"
             android:exported="false"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
@@ -37,7 +37,7 @@
                 android:resource="@xml/accessibility_service" />
         </service>
         <receiver
-            android:name="dev.aditya.tamper_guard.AdminReceiver"
+            android:name="dev.tamper_guard.AdminReceiver"
             android:exported="true"
             android:label="@string/device_admin_label"
             android:description="@string/device_admin_description"

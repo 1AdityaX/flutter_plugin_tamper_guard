@@ -1,4 +1,4 @@
-package dev.aditya.tamper_guard
+package dev.tamper_guard
 
 import android.content.Context
 import android.content.pm.PackageManager

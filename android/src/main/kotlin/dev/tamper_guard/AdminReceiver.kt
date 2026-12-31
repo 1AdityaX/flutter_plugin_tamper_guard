@@ -1,4 +1,4 @@
-package dev.aditya.tamper_guard
+package dev.tamper_guard
 
 import android.app.admin.DeviceAdminReceiver
 import android.content.Context

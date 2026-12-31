@@ -1,6 +1,6 @@
 name: tamper_guard
 description: Android accessibility service that closes matching windows natively the instant they appear, streams window and view-text changes, plus a device admin with a deactivation warning.
-version: 0.5.0
+version: 0.6.0
 homepage: https://github.com/1AdityaX/flutter_plugin_tamper_guard
 
 environment:
@@ -20,5 +20,5 @@ flutter:
   plugin:
     platforms:
       android:
-        package: dev.aditya.tamper_guard
+        package: dev.tamper_guard
         pluginClass: TamperGuardPlugin
